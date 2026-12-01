@@ -199,7 +199,7 @@ export function ChatPanel({ openMemoryFirst, me, brand, projects, activeProject,
                     <div><b>Applied to this answer:</b> {m.meta.proposals.map((p) => p.label).join(', ')}</div>
                     <div className="muted small">Keep it for next time?</div>
                     <div className="proposal-actions">
-                      {active?.project && <button className="btn small" onClick={() => saveProposals(m, 'project')}>Save for this project</button>}
+                      {active?.project && <button className="btn small" onClick={() => saveProposals(m, 'project')}>Save for “{active.project}”</button>}
                       <button className="btn small" onClick={() => saveProposals(m, 'personal')}>Save for me</button>
                       <button className="btn small ghost" onClick={() => saveProposals(m, 'chat')}>Just this chat</button>
                     </div>

@@ -11,12 +11,13 @@ from contextlib import contextmanager
 DB_PATH = os.environ.get("DB_PATH", os.path.join(os.path.dirname(__file__), "..", "prototype.db"))
 
 SCHEMA = """
+-- sandbox: NULL for the seeded template orgs; a visitor's own copy otherwise.
 CREATE TABLE IF NOT EXISTS orgs (
-    id INTEGER PRIMARY KEY, name TEXT NOT NULL
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, sandbox INTEGER
 );
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY, org_id INTEGER NOT NULL REFERENCES orgs(id),
-    name TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'member'
+    name TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'member', sandbox INTEGER
 );
 CREATE TABLE IF NOT EXISTS brands (
     id INTEGER PRIMARY KEY, org_id INTEGER NOT NULL REFERENCES orgs(id),
@@ -105,6 +106,10 @@ def rows(rs):
 def init_db():
     with db() as c:
         c.executescript(SCHEMA)
+        for table in ("orgs", "users"):
+            cols = [r[1] for r in c.execute(f"PRAGMA table_info({table})")]
+            if "sandbox" not in cols:
+                c.execute(f"ALTER TABLE {table} ADD COLUMN sandbox INTEGER")
         if c.execute("SELECT COUNT(*) FROM orgs").fetchone()[0] == 0:
             from .seed import seed
             seed(c)

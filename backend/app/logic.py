@@ -134,6 +134,8 @@ RULES = [
      lambda m: [("style_notes", "Plain, simple language", "Style: plain language")]),
     (r"\b(more human|sound(s)? (more )?human|less robotic|less ai)\b",
      lambda m: [("style_notes", "Sound like a person: varied sentences, no clichés", "Style: sound human")]),
+    (r"\b(no|without|remove( the)?|drop( the)?|get rid of( the)?) (bullet ?points?|bullets|lists?)\b",
+     lambda m: [("style_notes", "No bullet points: write in short paragraphs", "Style: no bullet points")]),
     (r"\bno emojis?\b|\bwithout emojis?\b",
      lambda m: [("style_notes", "No emojis", "Style: no emojis")]),
     (r"\bno hashtags?\b|\bwithout hashtags?\b",

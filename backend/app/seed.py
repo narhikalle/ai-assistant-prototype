@@ -5,73 +5,68 @@ import json
 import time
 
 KNOWLEDGE = {
-    "Kestrel Analytics": {
-        "description": "Finnish B2B SaaS. Cash-flow forecasting for mid-sized companies.",
+    "Harbour Bean Coffee": {
+        "description": "A small café and coffee roastery by the harbour. Sells coffee, pastries and its own coffee beans.",
         "Products and Services": [
-            ("Kestrel Forecast", "Kestrel Forecast is a cash-flow forecasting tool that connects to the customer's accounting system and predicts cash position 13 weeks ahead. Pricing from 490 EUR per month."),
-            ("Onboarding service", "Onboarding is a two-week guided setup with a Kestrel analyst. Included in annual plans."),
+            ("Harbour Blend coffee beans", "Harbour Blend is our own house coffee: a medium roast that tastes of chocolate and nuts. A 250 g bag costs 12 EUR."),
+            ("Café", "Our café serves coffee, tea, cinnamon buns and a soup lunch. Open every day from 8 to 18."),
         ],
         "Brand": [
-            ("Positioning", "Kestrel helps finance teams stop guessing. Calm, precise, practical. We show numbers, not promises."),
+            ("Who we are", "A friendly neighbourhood café that roasts its own coffee. Warm, simple and down to earth."),
         ],
         "Market and Competitors": [
-            ("Market", "Mid-sized companies (50-500 employees) in Finland, Sweden and Norway. Buyers are CFOs and heads of finance."),
-            ("Competitors", "Spreadsheet models built in-house, large ERP add-ons, two smaller Nordic start-ups."),
+            ("Customers", "Locals, students and families, many of them on weekends."),
+            ("Competitors", "Two chain cafés in the town centre."),
         ],
         "Marketing": [
-            ("Channels", "LinkedIn, monthly newsletter, webinars with partner accounting firms."),
-            ("Spring campaign", "Webinar series 'Forecast in 30 minutes', March to May. Target 300 registrations."),
+            ("Channels", "Instagram, LinkedIn, a monthly email newsletter and posters in the café."),
+            ("Spring Coffee Festival", "Saturday 18 April, 10 to 16, at the café. Free coffee tastings, a latte art show, games for kids and 20% off all coffee beans."),
         ],
         "Legal": [
-            ("Claims", "Do not promise accuracy percentages. Do not name competitors in ads."),
+            ("Offers", "Always say when an offer ends. Never call coffee 'healthy'."),
         ],
     },
-    "Pohjola Outdoor": {
-        "description": "Outdoor clothing brand selling through retailers in Finland and Sweden.",
+    "Green Leaf Bikes": {
+        "description": "A bike shop with a repair workshop in the city centre. Sells city bikes and e-bikes and services all kinds of bikes.",
         "Products and Services": [
-            ("Tunturi trail jacket", "The Tunturi is a lightweight 3-layer shell, 340 g, recycled face fabric. Launches in April. Retail price 289 EUR."),
-            ("Repair service", "Pohjola offers free repairs for two years through partner retailers."),
+            ("Bike service", "A basic bike service costs 59 EUR and is ready the next day."),
+            ("E-bikes", "City e-bikes from 1,490 EUR. Test rides are free."),
         ],
-        "Brand": [
-            ("Positioning", "Gear for people who go out in all weather. Honest, warm, a little dry humour. Durability over trends."),
-        ],
-        "Market and Competitors": [
-            ("Market", "Specialist outdoor retailers and their buyers; end customers are hikers aged 25-55."),
-        ],
+        "Brand": [("Who we are", "Practical, helpful bike people who like to fix things.")],
+        "Market and Competitors": [("Customers", "People who cycle to work or school, and families.")],
         "Marketing": [
-            ("Launch plan", "Retailer sell-in in February, consumer launch in April with retailer co-marketing."),
+            ("Channels", "Instagram, Facebook and the shop window."),
+            ("Spring Bike Check", "All of April. A full bike service for 49 EUR instead of 59 EUR, free pick-up in the city centre and booking online."),
         ],
-        "Legal": [
-            ("Environmental claims", "Say 'recycled face fabric', never 'sustainable' or 'eco-friendly' without proof (EU Green Claims rules)."),
-        ],
+        "Legal": [("Safety", "Always mention wearing a helmet in riding pictures.")],
     },
-    "Fjord Foods": {
-        "description": "Fish products for restaurants and wholesale.",
-        "Products and Services": [("Smoked salmon", "Our cold-smoked Norwegian salmon for restaurants.")],
-        "Brand": [("Positioning", "Simple, fresh, from the coast.")],
-        "Market and Competitors": [("Market", "Restaurants and wholesale in the Nordics.")],
-        "Marketing": [("Channels", "Trade fairs, email to restaurant owners.")],
-        "Legal": [("Health claims", "No health claims.")],
+    "Sunny Crust Bakery": {
+        "description": "A family bakery. Bread, buns and cakes to order.",
+        "Products and Services": [("Cakes", "Birthday cakes to order, from 35 EUR. Order three days ahead.")],
+        "Brand": [("Who we are", "Old family recipes, baked fresh every morning.")],
+        "Market and Competitors": [("Customers", "Neighbours, families and small offices.")],
+        "Marketing": [("Channels", "Facebook and a sign on the street.")],
+        "Legal": [("Allergens", "Always list the main allergens.")],
     },
 }
 
 BRAND_SETTINGS = {
-    "Kestrel Analytics": {
-        "brand_rules": ["Write 'Kestrel', never 'KESTREL' or 'Kestrel Inc.'", "Use numbers instead of adjectives where possible", "British English"],
-        "phrases_to_avoid": ["revolutionary", "best-in-class"],
-        "tone": "calm and precise",
-        "language": "English (UK)",
-    },
-    "Pohjola Outdoor": {
-        "brand_rules": ["Product names in Finnish, unchanged (e.g. Tunturi)", "No environmental claims beyond 'recycled face fabric'"],
-        "phrases_to_avoid": ["eco-friendly", "sustainable"],
-        "tone": "warm, honest, a little dry humour",
+    "Harbour Bean Coffee": {
+        "brand_rules": ["Write the name as 'Harbour Bean', never 'HB'", "Give prices in euros"],
+        "phrases_to_avoid": ["cheap", "best coffee in the world"],
+        "tone": "warm and friendly",
         "language": "English",
     },
-    "Fjord Foods": {
-        "brand_rules": ["Always mention the product origin"],
+    "Green Leaf Bikes": {
+        "brand_rules": ["Always mention helmets when talking about riding", "Write 'e-bike', never 'electric bicycle'"],
+        "phrases_to_avoid": ["cheap", "unbeatable"],
+        "tone": "practical and helpful",
+        "language": "English",
+    },
+    "Sunny Crust Bakery": {
+        "brand_rules": ["List the main allergens"],
         "phrases_to_avoid": [],
-        "tone": "simple and fresh",
+        "tone": "homely and warm",
         "language": "English",
     },
 }
@@ -83,13 +78,15 @@ def seed(c):
     def ins(sql, args):
         return c.execute(sql, args).lastrowid
 
-    org1 = ins("INSERT INTO orgs(name) VALUES (?)", ("Lumo Agency Oy (demo)",))
-    org2 = ins("INSERT INTO orgs(name) VALUES (?)", ("Fjord Foods Oy (demo)",))
-    sanna = ins("INSERT INTO users(org_id, name, role) VALUES (?,?,?)", (org1, "Sanna, marketing manager", "admin"))
-    ins("INSERT INTO users(org_id, name, role) VALUES (?,?,?)", (org2, "Aino, other company", "admin"))
+    # A small marketing agency with two client brands, and a bakery as a
+    # separate company for the tenant-isolation demo.
+    org1 = ins("INSERT INTO orgs(name) VALUES (?)", ("Bright Spark Marketing (demo)",))
+    org2 = ins("INSERT INTO orgs(name) VALUES (?)", ("Sunny Crust Bakery (demo)",))
+    sanna = ins("INSERT INTO users(org_id, name, role) VALUES (?,?,?)", (org1, "Sanna, marketing agency", "admin"))
+    ins("INSERT INTO users(org_id, name, role) VALUES (?,?,?)", (org2, "Pekka, bakery (other company)", "admin"))
 
     brand_ids = {}
-    for org, names in ((org1, ["Kestrel Analytics", "Pohjola Outdoor"]), (org2, ["Fjord Foods"])):
+    for org, names in ((org1, ["Harbour Bean Coffee", "Green Leaf Bikes"]), (org2, ["Sunny Crust Bakery"])):
         for name in names:
             bid = ins("INSERT INTO brands(org_id, name, description) VALUES (?,?,?)",
                       (org, name, KNOWLEDGE[name]["description"]))
@@ -108,24 +105,26 @@ def seed(c):
         ins("INSERT INTO settings(org_id, user_id, level, scope_id, key, value, origin, updated_at) VALUES (?,?,?,?,?,?,?,?)",
             (org, user, level, scope, key, json.dumps(value), origin, t))
 
-    # Personal defaults for Sanna
+    # Personal defaults for Sanna (copied for "Try a ready example" visitors)
+    setting("personal", sanna, "role", "Marketing planner at a small agency")
     setting("personal", sanna, "length", "medium")
     setting("personal", sanna, "alternatives", True)
     setting("personal", sanna, "ask_when_missing", True)
-    setting("personal", sanna, "phrases_to_avoid", ["game-changer", "we are excited to"])
+    setting("personal", sanna, "phrases_to_avoid", ["we are excited to"])
 
-    _, kestrel = brand_ids["Kestrel Analytics"]
-    _, pohjola = brand_ids["Pohjola Outdoor"]
+    _, cafe = brand_ids["Harbour Bean Coffee"]
     p1 = ins("INSERT INTO projects(org_id, user_id, brand_id, name, goal, created_at) VALUES (?,?,?,?,?,?)",
-             (org1, sanna, kestrel, "Spring webinar campaign", "Get 300 registrations for the 'Forecast in 30 minutes' webinars", t))
-    setting("project", p1, "audience", "Heads of finance at mid-sized Nordic companies")
-    setting("project", p1, "tone", "confident and practical")
+             (org1, sanna, cafe, "Spring Coffee Festival", "Get 200 people to the festival on Saturday 18 April", t))
+    setting("project", p1, "audience", "Local families and coffee lovers")
+    setting("project", p1, "tone", "cheerful and inviting")
 
     p2 = ins("INSERT INTO projects(org_id, user_id, brand_id, name, goal, created_at) VALUES (?,?,?,?,?,?)",
-             (org1, sanna, kestrel, "Q3 results reporting", "Explain campaign results to the leadership team", t))
-    setting("project", p2, "audience", "Kestrel leadership team")
-    setting("project", p2, "length", "long")
+             (org1, sanna, cafe, "Monthly newsletter", "Keep regular customers coming back", t))
+    setting("project", p2, "audience", "Regular café customers")
+    setting("project", p2, "length", "short")
 
+    _, bikes = brand_ids["Green Leaf Bikes"]
     p3 = ins("INSERT INTO projects(org_id, user_id, brand_id, name, goal, created_at) VALUES (?,?,?,?,?,?)",
-             (org1, sanna, pohjola, "Tunturi jacket launch", "Get retail buyers to stock the Tunturi trail jacket", t))
-    setting("project", p3, "audience", "Buyers at outdoor retailers in Finland and Sweden")
+             (org1, sanna, bikes, "Spring Bike Check", "Book 40 bike services in April", t))
+    setting("project", p3, "audience", "People who cycle to work or school")
+    setting("project", p3, "tone", "practical, a little playful")

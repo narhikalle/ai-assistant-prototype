@@ -243,11 +243,11 @@ function SetupWizard({ me, brand, onClose, onCreated }) {
   const set = (k, v) => setP({ ...p, settings: { ...p.settings, [k]: v } })
 
   const questions = [
-    { label: 'What is the project called?', el: <input autoFocus value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} placeholder="e.g. Autumn newsletter" /> },
-    { label: 'What should it achieve?', el: <input value={p.goal} onChange={(e) => setP({ ...p, goal: e.target.value })} placeholder="e.g. 200 demo bookings" /> },
-    { label: 'Who is it for?', el: <input value={p.settings.audience || ''} onChange={(e) => set('audience', e.target.value)} placeholder="e.g. HR managers in Finnish SMEs" /> },
+    { label: 'What is the project called?', el: <input autoFocus value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} placeholder="e.g. Autumn tasting evening" /> },
+    { label: 'What should it achieve?', el: <input value={p.goal} onChange={(e) => setP({ ...p, goal: e.target.value })} placeholder="e.g. 50 people at the event" /> },
+    { label: 'Who is it for?', el: <input value={p.settings.audience || ''} onChange={(e) => set('audience', e.target.value)} placeholder="e.g. Students in town" /> },
     { label: 'How should it sound?', el: <input value={p.settings.tone || ''} onChange={(e) => set('tone', e.target.value)} placeholder={`Leave empty to use the brand tone`} /> },
-    { label: 'Anything to avoid? (comma separated)', el: <input value={(p.settings.phrases_to_avoid || []).join(', ')} onChange={(e) => set('phrases_to_avoid', e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} placeholder="e.g. synergy, cutting-edge" /> },
+    { label: 'Anything to avoid? (comma separated)', el: <input value={(p.settings.phrases_to_avoid || []).join(', ')} onChange={(e) => set('phrases_to_avoid', e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} placeholder="e.g. cheap, amazing" /> },
   ]
 
   const fromExamples = async () => {

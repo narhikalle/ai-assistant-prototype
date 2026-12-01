@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { api, setUser } from './api'
 
 const QUESTIONS = [
-  { key: 'role', q: 'What is your role?', hint: 'e.g. Marketing manager at a B2B software company' },
-  { key: 'audience', q: 'Who do you usually write for?', hint: 'e.g. Heads of finance at Nordic companies' },
-  { key: 'tone', q: 'How should texts usually sound?', hint: 'e.g. Calm and practical, no hype' },
+  { key: 'role', q: 'What is your role?', hint: 'e.g. Marketing lead at a small café' },
+  { key: 'audience', q: 'Who do you usually write for?', hint: 'e.g. Local families and students' },
+  { key: 'tone', q: 'How should texts usually sound?', hint: 'e.g. Warm and friendly, no hype' },
 ]
 
 /* First screen for a new visitor (D20). Two ways in, both under a minute. */
@@ -43,7 +43,7 @@ export function Onboarding({ onDone }) {
               </button>
               <button className="choice big" disabled={busy} onClick={() => start('example')}>
                 <b>Try a ready example</b>
-                <span>Jump into a made-up marketer's setup: a B2B brand, a webinar campaign and saved preferences.</span>
+                <span>Jump into a made-up marketing agency's setup: two client brands (a café and a bike shop), their campaigns and saved preferences.</span>
               </button>
             </div>
             <p className="muted small">All companies in the demo are made up. Please don't enter real customer data.</p>

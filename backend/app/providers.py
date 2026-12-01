@@ -23,8 +23,8 @@ class MockProvider:
         v = lambda k, d=None: eff.get(k, {}).get("value", d)
         request = ctx["request"]
         if ctx["preset"] != "chat" and v("ask_when_missing") and not v("audience") and not ctx["project"]:
-            return ("Who is this for? Tell me the audience (for example retail buyers or "
-                    "heads of finance) and I'll write it."), system
+            return ("Who is this for? Tell me the audience (for example regular customers or "
+                    "local families) and I'll write it."), system
         if ctx["preset"] == "chat":
             text = self._chat(ctx, v)
         elif ctx["preset"] == "analyse":
@@ -38,7 +38,7 @@ class MockProvider:
     def _topic(self, request):
         t = re.sub(r"^(please )?(can you |could you )?(write|draft|create|make)( me)?( a| an)?"
                    r"( short| quick)?( linkedin| social media| newsletter| email| blog)?"
-                   r"( post| intro| text| copy| update| message)?( about| on| for| announcing)?\s*",
+                   r"( post| intro| text| copy| update| message)?( about| on| for| announcing| inviting (people|everyone|customers) to)?\s*",
                    "", request.strip(), flags=re.I)
         t = t.rstrip(".!?")
         return t or "our news"
@@ -56,7 +56,7 @@ class MockProvider:
         notes = " ".join(v("style_notes", []) or []).lower()
         salesy = "not salesy" not in notes
         audience = v("audience")
-        if audience and audience.split()[0] in ("Heads", "Buyers", "Managers", "People", "Marketing", "Finance"):
+        if audience and audience.split()[0] in ("Heads", "Buyers", "Managers", "People", "Marketing", "Finance", "Local", "Regular", "Families", "Students"):
             audience = audience[0].lower() + audience[1:]
         goal = ctx["project"]["goal"] if ctx["project"] else ""
         if "formal" in tone and "less formal" not in tone:
@@ -81,6 +81,13 @@ class MockProvider:
             parts.insert(-1, "Teams that try it usually see the difference within the first month.")
             parts.insert(-1, "Questions? Message us and a specialist will answer.")
         body = " ".join(p for p in parts[:keep - 1] + parts[-1:] if p)
+        # Event details as a short list, unless the user asked for no bullet points
+        if ctx["project"] and "no bullet points" not in notes:
+            for k in ctx["knowledge"]:
+                if k["title"].lower() == ctx["project"]["name"].lower():
+                    items = [x.strip().rstrip(".") for x in re.split(r",| and |\. ", k["body"]) if x.strip()]
+                    body += "\n\n" + "\n".join(f"- {x[0].upper() + x[1:]}" for x in items[:5])
+                    break
         if "no hashtags" not in notes:
             body += f"\n\n#{brand.replace(' ', '')} #Marketing"
         if v("alternatives"):
@@ -102,7 +109,7 @@ class MockProvider:
                 f"Short poll: what is the hardest part of {topic}?",
                 "Behind the scenes with the product team",
                 "Checklist carousel: five questions to ask before you buy",
-                "Partner Q&A webinar clip",
+                "Short video: meet the people behind the counter",
                 "Numbers post: one chart, one sentence",
                 "FAQ thread answering the three most common sales questions"]
         return "\n".join(f"{i + 1}. {p}" for i, p in enumerate(pool[:n]))

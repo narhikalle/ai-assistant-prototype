@@ -5,6 +5,7 @@ and user resolved from it, which is how tenant isolation is shown (D3). A
 real system would use proper single sign-on instead."""
 
 import json
+import secrets
 import os
 
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -91,7 +92,9 @@ def current_user(x_user_id: int | None = Header(default=None)):
         raise HTTPException(401, "Unknown user")
     with db() as c:
         u = row(c.execute("SELECT * FROM users WHERE id=?", (x_user_id,)).fetchone())
-    if not u:
+    # The seeded users are templates only: nobody works in them directly, so
+    # no visitor can change what the next one sees.
+    if not u or u["sandbox"] is None:
         raise HTTPException(401, "Unknown user")
     return u
 
@@ -152,11 +155,13 @@ def health():
 
 
 @app.get("/api/demo-users")
-def demo_users():
-    """Seed users for the tenant-isolation demo. Fair visitors are not listed."""
+def demo_users(user=Depends(current_user)):
+    """The users in this visitor's own sandbox: the visitor and their copy of
+    the other company, for the tenant-isolation demo."""
     with db() as c:
         return rows(c.execute("""SELECT users.id, users.name, orgs.name AS org FROM users
-                                 JOIN orgs ON orgs.id=users.org_id WHERE users.role != 'visitor'""").fetchall())
+                                 JOIN orgs ON orgs.id=users.org_id WHERE users.sandbox=?
+                                 ORDER BY users.org_id""", (user["sandbox"],)).fetchall())
 
 
 # ---------------------------------------------------------- visitors (fair onboarding)
@@ -165,47 +170,83 @@ class VisitorIn(BaseModel):
     mode: str = "setup"  # setup | example
 
 
+def new_id(c, table):
+    """Random, non-reusable id: a deleted visitor's id never comes back, and
+    one visitor can't guess another's (the demo has no real login)."""
+    while True:
+        i = 10_000 + secrets.randbelow(2**50)
+        if not c.execute(f"SELECT 1 FROM {table} WHERE id=?", (i,)).fetchone():
+            return i
+
+
+def copy_org(c, sandbox, org, t):
+    """Copy one seeded org (brands, knowledge, brand settings) into a sandbox.
+    Returns the new org id and a map from old to new brand ids."""
+    oid = c.execute("INSERT INTO orgs(name, sandbox) VALUES (?,?)", (org["name"], sandbox)).lastrowid
+    brand_map = {}
+    for b in c.execute("SELECT * FROM brands WHERE org_id=? ORDER BY id", (org["id"],)).fetchall():
+        bid = c.execute("INSERT INTO brands(org_id, name, description) VALUES (?,?,?)",
+                        (oid, b["name"], b["description"])).lastrowid
+        brand_map[b["id"]] = bid
+        for k in c.execute("SELECT * FROM knowledge WHERE brand_id=? ORDER BY id", (b["id"],)).fetchall():
+            c.execute("INSERT INTO knowledge(org_id, brand_id, tab, title, body, updated_at) VALUES (?,?,?,?,?,?)",
+                      (oid, bid, k["tab"], k["title"], k["body"], t))
+        for s in c.execute("SELECT * FROM settings WHERE level='brand' AND scope_id=?", (b["id"],)).fetchall():
+            c.execute("""INSERT INTO settings(org_id, user_id, level, scope_id, key, value, origin, updated_at)
+                         VALUES (?,?,?,?,?,?,?,?)""", (oid, None, "brand", bid, s["key"], s["value"], s["origin"], t))
+    return oid, brand_map
+
+
 @app.post("/api/visitor")
 def new_visitor(v: VisitorIn):
-    """Each visitor gets their own user in the demo organisation, so one
-    person's settings never show up for the next (D20). 'example' copies the
-    seeded marketer's preferences and projects; 'setup' starts empty."""
+    """Each visitor gets a private copy of the demo: both made-up companies,
+    their knowledge and brand settings, and their own users. Nothing a visitor
+    adds, edits or deletes can reach another visitor. 'example' also
+    copies the seeded marketer's preferences and projects; 'setup' starts
+    with none."""
+    t = now()
     with db() as c:
-        seed_user = row(c.execute("SELECT * FROM users WHERE role='admin' ORDER BY id LIMIT 1").fetchone())
-        org = seed_user["org_id"]
-        # Random, non-reusable id: a deleted visitor's id never comes back, and
-        # one visitor can't guess another's (the demo has no real login).
-        import secrets
-        uid = 10_000 + secrets.randbelow(2**50)
-        c.execute("INSERT INTO users(id, org_id, name, role) VALUES (?,?,?,?)",
-                  (uid, org, f"Visitor {str(uid)[-4:]}", "visitor"))
-        if v.mode == "example":
-            t = now()
-            for s in c.execute("SELECT * FROM settings WHERE level='personal' AND scope_id=?", (seed_user["id"],)).fetchall():
-                c.execute("""INSERT INTO settings(org_id, user_id, level, scope_id, key, value, origin, updated_at)
-                             VALUES (?,?,?,?,?,?,?,?)""", (org, uid, "personal", uid, s["key"], s["value"], "example", t))
-            for p in c.execute("SELECT * FROM projects WHERE user_id=? ORDER BY id", (seed_user["id"],)).fetchall():
-                pid = c.execute("""INSERT INTO projects(org_id, user_id, brand_id, name, goal, created_at)
-                                   VALUES (?,?,?,?,?,?)""", (org, uid, p["brand_id"], p["name"], p["goal"], t)).lastrowid
-                for s in c.execute("SELECT * FROM settings WHERE level='project' AND scope_id=?", (p["id"],)).fetchall():
+        orgs = rows(c.execute("SELECT * FROM orgs WHERE sandbox IS NULL ORDER BY id").fetchall())
+        sandbox = new_id(c, "users")
+        uid = None
+        for i, org in enumerate(orgs):
+            oid, brand_map = copy_org(c, sandbox, org, t)
+            for su in c.execute("SELECT * FROM users WHERE org_id=? ORDER BY id", (org["id"],)).fetchall():
+                main = i == 0 and uid is None
+                new_uid = sandbox if main else new_id(c, "users")
+                name = su["name"] if (not main or v.mode == "example") else "You"
+                c.execute("INSERT INTO users(id, org_id, name, role, sandbox) VALUES (?,?,?,?,?)",
+                          (new_uid, oid, name, "admin", sandbox))
+                if main:
+                    uid = new_uid
+                if main and v.mode != "example":
+                    # Sensible defaults for the switches; the visitor sees and can change them.
+                    for key, value in (("alternatives", True), ("ask_when_missing", True)):
+                        c.execute("""INSERT INTO settings(org_id, user_id, level, scope_id, key, value, origin, updated_at)
+                                     VALUES (?,?,?,?,?,?,?,?)""", (oid, uid, "personal", uid, key, json.dumps(value), "default", t))
+                    continue
+                for s in c.execute("SELECT * FROM settings WHERE level='personal' AND scope_id=?", (su["id"],)).fetchall():
                     c.execute("""INSERT INTO settings(org_id, user_id, level, scope_id, key, value, origin, updated_at)
-                                 VALUES (?,?,?,?,?,?,?,?)""", (org, uid, "project", pid, s["key"], s["value"], "example", t))
-        else:
-            # Sensible defaults for the switches; the visitor sees and can change them.
-            for key, value in (("alternatives", True), ("ask_when_missing", True)):
-                c.execute("""INSERT INTO settings(org_id, user_id, level, scope_id, key, value, origin, updated_at)
-                             VALUES (?,?,?,?,?,?,?,?)""", (org, uid, "personal", uid, key, json.dumps(value), "default", now()))
+                                 VALUES (?,?,?,?,?,?,?,?)""", (oid, new_uid, "personal", new_uid, s["key"], s["value"], "example", t))
+                for p in c.execute("SELECT * FROM projects WHERE user_id=? ORDER BY id", (su["id"],)).fetchall():
+                    pid = c.execute("""INSERT INTO projects(org_id, user_id, brand_id, name, goal, created_at)
+                                       VALUES (?,?,?,?,?,?)""", (oid, new_uid, brand_map[p["brand_id"]], p["name"], p["goal"], t)).lastrowid
+                    for s in c.execute("SELECT * FROM settings WHERE level='project' AND scope_id=?", (p["id"],)).fetchall():
+                        c.execute("""INSERT INTO settings(org_id, user_id, level, scope_id, key, value, origin, updated_at)
+                                     VALUES (?,?,?,?,?,?,?,?)""", (oid, new_uid, "project", pid, s["key"], s["value"], "example", t))
     return {"user_id": uid}
 
 
 @app.delete("/api/visitor")
 def end_visitor(user=Depends(current_user)):
-    """'Start over': remove everything this visitor created, then the visitor."""
-    if user["role"] != "visitor":
-        raise HTTPException(400, "Only visitor accounts can be reset this way")
-    erase_me(user)
+    """'Start over': delete this visitor's whole sandbox, every org and user in it."""
     with db() as c:
-        c.execute("DELETE FROM users WHERE id=?", (user["id"],))
+        org_ids = [r[0] for r in c.execute("SELECT id FROM orgs WHERE sandbox=?", (user["sandbox"],))]
+        for oid in org_ids:
+            c.execute("DELETE FROM messages WHERE conversation_id IN (SELECT id FROM conversations WHERE org_id=?)", (oid,))
+            for table in ("conversations", "changes", "settings", "projects", "knowledge", "brands", "users"):
+                c.execute(f"DELETE FROM {table} WHERE org_id=?", (oid,))
+            c.execute("DELETE FROM orgs WHERE id=?", (oid,))
     return {"ok": True}
 
 

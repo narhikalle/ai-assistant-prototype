@@ -43,7 +43,7 @@ export default function App() {
 
   const startOver = async () => {
     if (!window.confirm('Start over? This deletes everything you saved in this demo.')) return
-    if (me?.user.role === 'visitor') { try { await api.del('/visitor') } catch { /* already gone */ } }
+    try { await api.del('/visitor') } catch { /* already gone */ }
     setUser(null); window.location.reload()
   }
 
@@ -77,7 +77,6 @@ export default function App() {
           <button className="btn reset" onClick={startOver} title="Delete your demo data and go back to the start screen">↺ Start over</button>
           <label className="user-switch" title="Switch demo user to show tenant isolation">
             <select value={getUser()} onChange={(e) => { setUser(Number(e.target.value)); window.location.reload() }}>
-              {me.user.role === 'visitor' && <option value={me.user.id}>{me.user.name} (you) · {me.org.name}</option>}
               {users.map((u) => <option key={u.id} value={u.id}>{u.name} · {u.org}</option>)}
             </select>
           </label>
