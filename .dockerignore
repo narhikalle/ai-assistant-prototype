@@ -1,0 +1,6 @@
+frontend/node_modules
+frontend/src
+backend/prototype.db
+backend/.env
+**/__pycache__
+docs
